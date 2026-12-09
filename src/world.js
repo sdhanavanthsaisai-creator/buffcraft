@@ -74,6 +74,11 @@ function smooth(t) {
   return t * t * (3 - 2 * t);
 }
 
+function smoothstep(a, b, x) {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
 function valueNoise(x, z, seed) {
   const xi = Math.floor(x);
   const zi = Math.floor(z);
@@ -292,6 +297,20 @@ export class World {
         const hills = fbm(x * 0.009 + 40, z * 0.009 + 40, this.seed + 17);
         let h = Math.floor(10 + base * 12 + Math.pow(hills, 2.2) * 22);
         h = Math.max(4, Math.min(WY - 18, h));
+
+        // Lakes: wide basins that sit below the water level.
+        const lake = fbm(x * 0.011 + 120, z * 0.011 + 120, this.seed + 57);
+        const lakeT = smoothstep(0.56, 0.7, lake);
+        const lakeBottom = WATER_LEVEL - 1 - lakeT * 7;
+        h = Math.round(h + (lakeBottom - h) * lakeT);
+
+        // Rivers: channels that follow a noise contour.
+        const river = fbm(x * 0.0065 + 11, z * 0.0065 + 11, this.seed + 31);
+        const riverT = 1 - smoothstep(0.004, 0.022, Math.abs(river - 0.5));
+        const riverBottom = WATER_LEVEL - 2 - riverT * 3;
+        h = Math.round(h + (riverBottom - h) * riverT);
+
+        h = Math.max(3, Math.min(WY - 18, h));
         heights[z * WX + x] = h;
 
         for (let y = 0; y <= h; y++) {
