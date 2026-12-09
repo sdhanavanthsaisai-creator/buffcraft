@@ -126,11 +126,13 @@ export class World {
     this.meshes = new Map();
     this.dirty = new Set();
     this.solidMat = new THREE.MeshLambertMaterial({ map: atlas });
-    this.waterMat = new THREE.MeshLambertMaterial({
+    this.waterMat = new THREE.MeshBasicMaterial({
       map: atlas,
+      color: 0xa9d8ff,
       transparent: true,
       opacity: 0.72,
       depthWrite: false,
+      side: THREE.DoubleSide,
     });
   }
 
@@ -291,24 +293,55 @@ export class World {
     const rand = mulberryLocal(this.seed ^ 0x9e3779b9);
     const heights = new Int16Array(WX * WZ);
 
+    // Base height map.
     for (let z = 0; z < WZ; z++) {
       for (let x = 0; x < WX; x++) {
         const base = fbm(x * 0.032, z * 0.032, this.seed);
         const hills = fbm(x * 0.009 + 40, z * 0.009 + 40, this.seed + 17);
         let h = Math.floor(10 + base * 12 + Math.pow(hills, 2.2) * 22);
-        h = Math.max(4, Math.min(WY - 18, h));
+        heights[z * WX + x] = Math.max(4, Math.min(WY - 18, h));
+      }
+    }
 
-        // Lakes: wide basins that sit below the water level.
-        const lake = fbm(x * 0.011 + 120, z * 0.011 + 120, this.seed + 57);
-        const lakeT = smoothstep(0.56, 0.7, lake);
-        const lakeBottom = WATER_LEVEL - 1 - lakeT * 7;
-        h = Math.round(h + (lakeBottom - h) * lakeT);
+    // Lakes: bowls on lower ground, so every world has still water.
+    const lakeSpots = [];
+    for (let i = 0; i < 6; i++) {
+      for (let tries = 0; tries < 40; tries++) {
+        const cx = 14 + rand() * (WX - 28);
+        const cz = 14 + rand() * (WZ - 28);
+        const ground = heights[Math.floor(cz) * WX + Math.floor(cx)];
+        if (ground > WATER_LEVEL + 6) continue;
+        const r = 6 + rand() * 5;
+        const clear = lakeSpots.every((s) => Math.hypot(cx - s.cx, cz - s.cz) > s.r + r + 4);
+        if (!clear) continue;
+        lakeSpots.push({ cx, cz, r, depth: 3 + rand() * 4 });
+        break;
+      }
+    }
 
-        // Rivers: channels that follow a noise contour.
-        const river = fbm(x * 0.0065 + 11, z * 0.0065 + 11, this.seed + 31);
-        const riverT = 1 - smoothstep(0.004, 0.022, Math.abs(river - 0.5));
-        const riverBottom = WATER_LEVEL - 2 - riverT * 3;
-        h = Math.round(h + (riverBottom - h) * riverT);
+    // One river that crosses the map from north to south.
+    const riverZ = (x) =>
+      56 + Math.sin(x * 0.052) * 20 + (fbm(x * 0.045, 3.5, this.seed + 91) - 0.5) * 24;
+
+    for (let z = 0; z < WZ; z++) {
+      for (let x = 0; x < WX; x++) {
+        let h = heights[z * WX + x];
+
+        // Carve the lake bowls.
+        for (const lake of lakeSpots) {
+          const d = Math.hypot(x - lake.cx, z - lake.cz);
+          if (d >= lake.r) continue;
+          const t = 1 - smoothstep(lake.r * 0.45, lake.r, d);
+          const bottom = WATER_LEVEL - 1 - lake.depth;
+          h = Math.round(h + (bottom - h) * t);
+        }
+
+        // Carve the river channel.
+        const dRiver = Math.abs(z - riverZ(x));
+        if (dRiver < 9) {
+          const t = 1 - smoothstep(3.5, 9, dRiver);
+          h = Math.round(h + (WATER_LEVEL - 2 - h) * t);
+        }
 
         h = Math.max(3, Math.min(WY - 18, h));
         heights[z * WX + x] = h;
