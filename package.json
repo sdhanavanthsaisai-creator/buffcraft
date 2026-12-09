@@ -1,0 +1,10 @@
+{
+  "name": "buffcraft",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A browser voxel sandbox: mine, build and brew buffs.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
