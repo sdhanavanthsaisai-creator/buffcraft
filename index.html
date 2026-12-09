@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Buffcraft — voxel sandbox</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <div id="crosshair" class="hidden"></div>
+
+    <div id="hud">
+      <div id="coords">X 0  Y 0  Z 0</div>
+      <div id="fps">0 fps</div>
+    </div>
+
+    <div id="buffs"></div>
+    <div id="hotbar" class="hidden"></div>
+    <div id="toast"></div>
+
+    <div id="pause" class="hidden">
+      <p>Paused — click to look around</p>
+      <p class="small">Press E to craft</p>
+    </div>
+
+    <div id="start" class="overlay">
+      <div class="card">
+        <h1>BUFF<span>CRAFT</span></h1>
+        <p class="tagline">Mine the world. Build your base. Brew buffs.</p>
+        <div id="loading">Preparing…</div>
+        <div class="buttons">
+          <button id="play" class="primary">Play</button>
+          <button id="continue" class="hidden">Continue saved world</button>
+          <button id="new-world">New world</button>
+        </div>
+        <div class="keys">
+          <div><kbd>W A S D</kbd> move</div>
+          <div><kbd>Space</kbd> jump</div>
+          <div><kbd>Shift</kbd> sprint</div>
+          <div><kbd>Mouse</kbd> look</div>
+          <div><kbd>Left click</kbd> mine</div>
+          <div><kbd>Right click</kbd> place</div>
+          <div><kbd>1 – 9</kbd> select block</div>
+          <div><kbd>E</kbd> crafting</div>
+        </div>
+        <p class="small">Find purple Buff Crystals underground. Brew Speed, Jump and Power buffs from them.</p>
+      </div>
+    </div>
+
+    <div id="crafting" class="overlay hidden">
+      <div class="card">
+        <h2>Crafting</h2>
+        <p class="tagline">Turn what you mined into blocks and buffs.</p>
+        <div id="recipe-list"></div>
+        <div class="buttons">
+          <button id="save-now" class="primary">Save world</button>
+          <button id="close-crafting">Close (E)</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
