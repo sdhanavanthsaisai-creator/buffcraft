@@ -62,6 +62,7 @@ const pauseEl = document.getElementById('pause');
 const craftEl = document.getElementById('crafting');
 const hotbarEl = document.getElementById('hotbar');
 const crosshairEl = document.getElementById('crosshair');
+const underwaterEl = document.getElementById('underwater');
 const loadingEl = document.getElementById('loading');
 const playBtn = document.getElementById('play');
 const continueBtn = document.getElementById('continue');
@@ -512,6 +513,32 @@ function updateCamera() {
   camera.rotation.x = player.pitch;
 }
 
+// ---------- Underwater view ----------
+let submerged = false;
+
+function setUnderwater(active) {
+  if (active === submerged) return;
+  submerged = active;
+  underwaterEl.classList.toggle('hidden', !active);
+  if (active) {
+    scene.fog.color.set(0x3d84c2);
+    scene.fog.near = 0.1;
+    scene.fog.far = 30;
+    scene.background.set(0x3d84c2);
+  } else {
+    scene.fog.color.set(SKY);
+    scene.fog.near = 52;
+    scene.fog.far = 112;
+    scene.background.set(SKY);
+  }
+}
+
+function updateUnderwater() {
+  const eye = camera.position;
+  const block = world.get(Math.floor(eye.x), Math.floor(eye.y), Math.floor(eye.z));
+  setUnderwater(block === 7);
+}
+
 function updateOutline(hit) {
   if (!hit) {
     outline.visible = false;
@@ -552,6 +579,7 @@ function frame(now) {
     }
 
     updateCamera();
+    updateUnderwater();
     world.flushDirty();
 
     if (state.locked && !state.crafting) {
@@ -627,4 +655,4 @@ updateOverlays();
 hideLoading();
 
 // Small debug handle, handy when the browser tab is not focused.
-window.__buffcraft = { renderer, scene, camera, world, player, state, startGame, saveGame, updateCamera, breakBlock, placeBlock, openCrafting, closeCrafting };
+window.__buffcraft = { renderer, scene, camera, world, player, state, startGame, saveGame, updateCamera, updateUnderwater, breakBlock, placeBlock, openCrafting, closeCrafting };
